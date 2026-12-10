@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<title>Admin Dashboard | Muthukumar</title>
+</head>
+<body class="admin">
+<nav><div class="wrap">
+  <a class="logo" href="{{ url_for('admin') }}">Admin</a>
+  <div class="links"><a href="{{ url_for('index') }}" target="_blank" rel="noopener">View website</a><a href="{{ url_for('logout') }}">Log out</a></div>
+</div></nav>
+
+<main class="wrap adm">
+  <h1>Dashboard</h1>
+  <div class="stats three">
+    <div class="stat"><strong>{{ projects|length }}</strong><span>Projects</span></div>
+    <div class="stat"><strong>{{ skills|length }}</strong><span>Extra skills</span></div>
+    <div class="stat"><strong>{{ messages_list|length }}</strong><span>Messages</span></div>
+  </div>
+
+  <h2>Skills</h2>
+  <div class="two">
+    <form class="panel" data-api="{{ url_for('add_skill') }}">
+      <h3>Add skill</h3>
+      <label for="skillName">Skill name</label><input id="skillName" name="name" placeholder="SQL" required>
+      <label for="skillLevel">Level (1 to 100)</label><input id="skillLevel" name="level" type="number" min="1" max="100" placeholder="80" required>
+      <button class="btn p" type="submit">Add skill</button><div class="resp" aria-live="polite"></div>
+    </form>
+    <div class="panel"><h3>Existing skills ({{ skills|length }})</h3>
+      {% for skill in skills %}
+      <div class="row"><span><strong>{{ skill.name }}</strong> · {{ skill.level|string|replace('%','') }}%</span>
+        <button class="del" data-del="{{ url_for('delete_skill', skill_id=skill.id) }}" aria-label="Delete {{ skill.name }}">Delete</button></div>
+      {% else %}<p class="muted">No extra skills yet.</p>{% endfor %}
+    </div>
+  </div>
+
+  <h2>Projects</h2>
+  <div class="two">
+    <form class="panel" data-api="{{ url_for('add_project') }}">
+      <h3>Add project</h3>
+      <label for="title">Title</label><input id="title" name="title" required>
+      <label for="category">Category</label><input id="category" name="category" placeholder="Data Analytics" required>
+      <label for="desc">What problem it solves and the result</label><textarea id="desc" name="desc" rows="4" required></textarea>
+      <label for="tech">Technologies (comma separated)</label><input id="tech" name="tech" placeholder="Python, SQL, Power BI" required>
+      <label for="github">GitHub URL</label><input id="github" name="github" type="url" placeholder="https://github.com/...">
+      <label for="demo">Live demo URL</label><input id="demo" name="demo" type="url" placeholder="https://...">
+      <button class="btn p" type="submit">Add project</button><div class="resp" aria-live="polite"></div>
+    </form>
+    <div class="panel"><h3>Existing projects ({{ projects|length }})</h3>
+      {% for project in projects %}
+      <div class="row"><span><strong>{{ project.title }}</strong><br><small class="muted">{{ project.category }} · {{ project.desc|truncate(70) }}</small></span>
+        <span class="acts"><a href="{{ url_for('edit_project', project_id=project.id) }}">Edit</a>
+        <button class="del" data-del="{{ url_for('delete_project', project_id=project.id) }}" aria-label="Delete {{ project.title }}">Delete</button></span></div>
+      {% else %}<p class="muted">No projects yet.</p>{% endfor %}
+    </div>
+  </div>
+
+  <h2>Messages</h2>
+  <div class="panel">
+    {% for message in messages_list %}
+    <article class="msg">
+      <div class="row"><span><strong>{{ message.name }}</strong> · <a href="mailto:{{ message.email }}">{{ message.email }}</a><br><small class="muted">{{ message.submitted_at }}</small></span>
+        <button class="del" data-del="{{ url_for('delete_message', message_id=message.id) }}" aria-label="Delete message">Delete</button></div>
+      {% if message.subject %}<h4>{{ message.subject }}</h4>{% endif %}
+      <p>{{ message.message }}</p>
+    </article>
+    {% else %}<p class="muted">Your inbox is empty. New contact form messages appear here.</p>{% endfor %}
+  </div>
+</main>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

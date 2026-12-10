@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<title>Edit Project | Muthukumar</title>
+</head>
+<body class="admin">
+<nav><div class="wrap">
+  <a class="logo" href="{{ url_for('admin') }}">Admin</a>
+  <div class="links"><a href="{{ url_for('admin') }}">Dashboard</a><a href="{{ url_for('logout') }}">Log out</a></div>
+</div></nav>
+<main class="wrap adm" style="max-width:760px">
+  <h1>Edit project</h1>
+  <form class="panel" data-api="{{ url_for('update_project', project_id=project.id) }}" data-redirect="{{ url_for('admin') }}">
+    <label for="title">Title</label><input id="title" name="title" value="{{ project.title }}" required>
+    <label for="category">Category</label><input id="category" name="category" value="{{ project.category }}" required>
+    <label for="desc">Description</label><textarea id="desc" name="desc" rows="6" required>{{ project.desc }}</textarea>
+    <label for="tech">Technologies (comma separated)</label><input id="tech" name="tech" value="{{ project.tech }}" required>
+    <label for="github">GitHub URL</label><input id="github" name="github" type="url" value="{{ project.github or '' }}">
+    <label for="demo">Live demo URL</label><input id="demo" name="demo" type="url" value="{{ project.demo or '' }}">
+    <div class="cta"><a class="btn" href="{{ url_for('admin') }}">Cancel</a><button class="btn p" type="submit">Save changes</button></div>
+    <div class="resp" aria-live="polite"></div>
+  </form>
+</main>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

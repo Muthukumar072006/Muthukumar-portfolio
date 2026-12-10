@@ -1,1006 +1,148 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>K. Muthukumar | Data Analytics Portfolio</title>
-
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}"
-    >
-
-    <link
-        rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    >
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<meta name="theme-color" content="#050917">
+<meta name="description" content="K. Muthukumar, entry-level Data Analyst skilled in SQL, Power BI, Python and Excel. Based in Chennai.">
+<title>K. Muthukumar | Data Analyst</title>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-
-
 <body>
+<div id="pre" aria-hidden="true"><span>K. Muthukumar</span><i></i></div>
+<div id="prog" aria-hidden="true"></div>
+<div id="glow" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
 
+<nav><div class="wrap">
+  <a class="logo" href="#top">K. Muthukumar</a>
+  <div class="links">
+    <a class="hide-m" href="#about">About</a>
+    <a class="hide-m" href="#skills">Skills</a>
+    <a class="hide-m" href="#projects">Projects</a>
+    <a class="hide-m" href="#education">Education</a>
+    <a class="btn hide-m" target="_blank" rel="noopener" href="{{ url_for('resume') }}">Resume</a>
+    <a class="btn" href="{{ url_for('login') }}">Admin</a>
+    <a class="btn p" href="#contact">Hire me</a>
+  </div>
+</div></nav>
 
-<!-- =====================================================
-     NAVBAR
-===================================================== -->
-
-<nav class="navbar">
-
-    <div class="logo">
-        &lt;Muthukumar.DataAnalyst /&gt;
+<header class="hero" id="top">
+  <div class="floaters" aria-hidden="true">
+    <span class="fl f1">SQL</span><span class="fl f2">Power BI</span>
+    <span class="fl f3">Python</span><span class="fl f4">Excel</span>
+  </div>
+  <div class="wrap">
+    <div class="tag fade" style="--d:.2s"><i></i>Available for entry-level roles · Chennai</div>
+    <h1><span><b>Data into</b></span><span><b class="grad">decisions.</b></span></h1>
+    <div class="role fade" style="--d:.55s">I’m a <em id="word">Data Analyst</em><i class="caret"></i></div>
+    <p class="lede fade" style="--d:.7s">B.Sc. Computer Science graduate who cleans data, queries it in SQL and ships Power BI dashboards a manager can read in ten seconds.</p>
+    <div class="cta fade" style="--d:.85s">
+      <a class="btn p" href="#contact">Hire me</a>
+      <a class="btn" target="_blank" rel="noopener" href="{{ url_for('resume') }}">View resume</a>
+      <a class="btn" href="{{ url_for('resume', download=1) }}">Download PDF</a>
+      <a class="btn" href="#projects">See my work</a>
     </div>
-
-
-    <ul class="nav-links">
-
-        <li>
-            <a href="#hero">
-                Home
-            </a>
-        </li>
-
-        <li>
-            <a href="#about">
-                About
-            </a>
-        </li>
-
-        <li>
-            <a href="#education">
-                Education
-            </a>
-        </li>
-
-        <li>
-            <a href="#skills">
-                Skills
-            </a>
-        </li>
-
-        <li>
-            <a href="#projects">
-                Projects
-            </a>
-        </li>
-
-        <li>
-            <a href="#contact">
-                Contact
-            </a>
-        </li>
-
-
-        <!-- Resume -->
-
-        <li>
-
-            <a
-                href="{{ url_for(
-                    'static',
-                    filename='resume/Muthukumar_Data_Analytics_Resume.pdf'
-                ) }}"
-                target="_blank"
-                rel="noopener noreferrer"
-                style="
-                    color:var(--primary);
-                    font-weight:600;
-                "
-            >
-
-                <i class="fa-solid fa-eye"></i>
-
-                View Resume
-
-            </a>
-
-        </li>
-
-
-        <!-- Admin -->
-
-        <li>
-
-            <a
-                href="{{ url_for('admin') }}"
-                class="btn-sm"
-            >
-                Admin Panel
-            </a>
-
-        </li>
-
-    </ul>
-
-</nav>
-
-
-
-<!-- =====================================================
-     HERO
-===================================================== -->
-
-<section
-    id="hero"
-    class="hero-section"
->
-
-    <div class="hero-content">
-
-        <span class="badge">
-            Data Analytics &amp; Business Insights
-        </span>
-
-
-        <h1>
-
-            Hi, I'm
-
-            <span class="gradient-text">
-                K. Muthukumar
-            </span>
-
-        </h1>
-
-
-        <p>
-
-            Aspiring Data Analyst proficient in Advanced Excel,
-            SQL, Power BI, Tableau, Python, and Data Visualization.
-
-        </p>
-
-
-        <div class="hero-btns">
-
-
-            <a
-                href="#projects"
-                class="btn primary-btn"
-            >
-                View Projects
-            </a>
-
-
-            <!-- View Resume -->
-
-            <a
-                href="{{ url_for(
-                    'static',
-                    filename='resume/Muthukumar_Data_Analytics_Resume.pdf'
-                ) }}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn secondary-btn"
-            >
-
-                <i class="fa-solid fa-eye"></i>
-
-                View Resume
-
-            </a>
-
-
-            <!-- Download Resume -->
-
-            <a
-                href="{{ url_for(
-                    'static',
-                    filename='resume/Muthukumar_Data_Analytics_Resume.pdf'
-                ) }}"
-                download="Muthukumar_Data_Analytics_Resume.pdf"
-                class="btn secondary-btn"
-            >
-
-                <i class="fa-solid fa-download"></i>
-
-                Download Resume
-
-            </a>
-
-
-            <!-- Hire Me -->
-
-            <a
-                href="mailto:muthukumarkaliraja2006@gmail.com"
-                class="btn secondary-btn"
-            >
-
-                <i class="fa-solid fa-paper-plane"></i>
-
-                Hire Me
-
-            </a>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-
-<!-- =====================================================
-     ABOUT
-===================================================== -->
-
-<section
-    id="about"
-    class="section"
->
-
-    <h2 class="section-title">
-        About Me
-    </h2>
-
-
-    <div
-        style="
-            max-width:800px;
-            margin:0 auto;
-            text-align:center;
-            color:var(--text-muted);
-            font-size:1.05rem;
-        "
-    >
-
-        <p>
-
-            Motivated B.Sc Computer Science graduate with a strong passion
-            for Data Analytics. Skilled in data cleaning, exploratory data
-            analysis (EDA), visualization, and dashboard development with
-            basic machine learning concepts. Eager to contribute to
-            data-driven business decisions.
-
-        </p>
-
-    </div>
-
-
-
-    <div
-        class="about-container"
-        style="margin-top:40px;"
-    >
-
-
-        <!-- SQL -->
-
-        <div class="about-card">
-
-            <i class="fa-solid fa-database icon"></i>
-
-            <h3>
-                SQL &amp; Querying
-            </h3>
-
-            <p>
-
-                Expertise in MySQL, Joins, Subqueries, CTEs,
-                Window Functions, and Aggregate Functions.
-
-            </p>
-
-        </div>
-
-
-        <!-- BI -->
-
-        <div class="about-card">
-
-            <i class="fa-solid fa-chart-pie icon"></i>
-
-            <h3>
-                BI &amp; Dashboards
-            </h3>
-
-            <p>
-
-                Building interactive dashboards in Power BI and Tableau
-                with KPI reporting and Slicers.
-
-            </p>
-
-        </div>
-
-
-        <!-- Python -->
-
-        <div class="about-card">
-
-            <i class="fa-solid fa-code icon"></i>
-
-            <h3>
-                Python Analytics
-            </h3>
-
-            <p>
-
-                Data Wrangling and Analysis using Pandas, NumPy,
-                Seaborn, and Matplotlib.
-
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-
-<!-- =====================================================
-     EDUCATION
-===================================================== -->
-
-<section
-    id="education"
-    class="section bg-alt"
->
-
-    <h2 class="section-title">
-        Education
-    </h2>
-
-
-    <div
-        style="
-            max-width:700px;
-            margin:0 auto;
-            display:flex;
-            flex-direction:column;
-            gap:20px;
-        "
-    >
-
-
-        <div
-            class="about-card"
-            style="text-align:left;"
-        >
-
-            <span class="tag">
-                2023 – 2026
-            </span>
-
-
-            <h3>
-                B.Sc Computer Science
-            </h3>
-
-
-            <p
-                style="
-                    color:var(--primary);
-                    font-weight:600;
-                "
-            >
-                Merit Arts and Science College
-            </p>
-
-
-            <p
-                style="
-                    font-size:0.9rem;
-                    color:var(--text-muted);
-                "
-            >
-
-                Affiliated to Manonmaniam Sundaranar University (MSU),
-                Tirunelveli
-
-            </p>
-
-
-            <p style="margin-top:8px;">
-
-                <strong>
-                    CGPA:
-                </strong>
-
-                7.5
-
-                |
-
-                <span style="color:#4ade80;">
-                    History of No Arrears
-                </span>
-
-            </p>
-
-        </div>
-
-
-
-        <div
-            class="about-card"
-            style="text-align:left;"
-        >
-
-            <span class="tag">
-                Schooling
-            </span>
-
-
-            <h3>
-                Higher Secondary (12th Standard)
-            </h3>
-
-
-            <p>
-
-                <strong>
-                    Score:
-                </strong>
-
-                446 Marks
-
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-
-<!-- =====================================================
-     SKILLS
-===================================================== -->
-
-<section
-    id="skills"
-    class="section"
->
-
-    <h2 class="section-title">
-        Technical Expertise
-    </h2>
-
-
-    <!-- Core Skills -->
-
-    <div
-        class="skills-grid"
-        style="margin-bottom:30px;"
-    >
-
-
-        <!-- Excel -->
-
-        <div class="skill-card">
-
-            <div class="skill-info">
-
-                <span>
-                    Advanced Excel &amp; Pivot Tables
-                </span>
-
-                <span>
-                    90%
-                </span>
-
-            </div>
-
-
-            <div class="progress-bar">
-
-                <div
-                    class="progress"
-                    style="width:90%;"
-                ></div>
-
-            </div>
-
-        </div>
-
-
-
-        <!-- SQL -->
-
-        <div class="skill-card">
-
-            <div class="skill-info">
-
-                <span>
-                    SQL (MySQL, Joins, CTEs, Window Functions)
-                </span>
-
-                <span>
-                    88%
-                </span>
-
-            </div>
-
-
-            <div class="progress-bar">
-
-                <div
-                    class="progress"
-                    style="width:88%;"
-                ></div>
-
-            </div>
-
-        </div>
-
-
-
-        <!-- Power BI -->
-
-        <div class="skill-card">
-
-            <div class="skill-info">
-
-                <span>
-                    Power BI &amp; Tableau
-                </span>
-
-                <span>
-                    85%
-                </span>
-
-            </div>
-
-
-            <div class="progress-bar">
-
-                <div
-                    class="progress"
-                    style="width:85%;"
-                ></div>
-
-            </div>
-
-        </div>
-
-
-
-        <!-- Python -->
-
-        <div class="skill-card">
-
-            <div class="skill-info">
-
-                <span>
-                    Python (Pandas, NumPy, EDA)
-                </span>
-
-                <span>
-                    82%
-                </span>
-
-            </div>
-
-
-            <div class="progress-bar">
-
-                <div
-                    class="progress"
-                    style="width:82%;"
-                ></div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-
-    <!-- Admin Managed Skills -->
-
-    {% if skills %}
-
-        <h3
-            style="
-                text-align:center;
-                margin-bottom:20px;
-                color:var(--primary);
-            "
-        >
-            Additional Skills
-        </h3>
-
-
-        <div class="skills-grid">
-
-            {% for skill in skills %}
-
-                <div class="skill-card">
-
-                    <div class="skill-info">
-
-                        <span>
-                            {{ skill.name }}
-                        </span>
-
-
-                        <span>
-                            {{ skill.level }}
-                            {% if '%' not in skill.level|string %}
-                                %
-                            {% endif %}
-                        </span>
-
-                    </div>
-
-
-                    <div class="progress-bar">
-
-                        <div
-                            class="progress"
-                            style="
-                                width:
-                                {{ skill.level|string|replace('%','') }}%;
-                            "
-                        ></div>
-
-                    </div>
-
-                </div>
-
-            {% endfor %}
-
-        </div>
-
-    {% endif %}
-
-</section>
-
-
-
-<!-- =====================================================
-     PROJECTS
-===================================================== -->
-
-<section
-    id="projects"
-    class="section bg-alt"
->
-
-    <h2 class="section-title">
-        Projects
-    </h2>
-
-
-    <div class="projects-grid">
-
-
-        {% if projects %}
-
-
-            {% for project in projects %}
-
-
-                <article class="project-card">
-
-
-                    <!-- Category -->
-
-                    <span class="tag">
-                        {{ project.category }}
-                    </span>
-
-
-                    <!-- Title -->
-
-                    <h3>
-                        {{ project.title }}
-                    </h3>
-
-
-                    <!-- Description -->
-
-                    <p>
-                        {{ project.desc }}
-                    </p>
-
-
-
-                    <!-- Technology Stack -->
-
-                    {% if project.tech %}
-
-                        <div class="tech-stack">
-
-                            {% for tech in project.tech %}
-
-                                {% if tech|trim %}
-
-                                    <span class="tech-pill">
-                                        {{ tech|trim }}
-                                    </span>
-
-                                {% endif %}
-
-                            {% endfor %}
-
-                        </div>
-
-                    {% endif %}
-
-
-
-                    <!-- Project Buttons -->
-
-                    {% if project.github
-                          and project.github != '#'
-                          or project.demo
-                          and project.demo != '#' %}
-
-
-                        <div
-                            style="
-                                display:flex;
-                                gap:10px;
-                                margin-top:20px;
-                                flex-wrap:wrap;
-                            "
-                        >
-
-
-                            <!-- GitHub -->
-
-                            {% if project.github
-                                  and project.github != '#' %}
-
-                                <a
-                                    href="{{ project.github }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="btn secondary-btn"
-                                >
-
-                                    <i class="fa-brands fa-github"></i>
-
-                                    GitHub
-
-                                </a>
-
-                            {% endif %}
-
-
-
-                            <!-- Live Demo -->
-
-                            {% if project.demo
-                                  and project.demo != '#' %}
-
-                                <a
-                                    href="{{ project.demo }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="btn primary-btn"
-                                >
-
-                                    <i class="fa-solid fa-globe"></i>
-
-                                    Live Demo
-
-                                </a>
-
-                            {% endif %}
-
-                        </div>
-
-                    {% endif %}
-
-
-                </article>
-
-
-            {% endfor %}
-
-
-
-        {% else %}
-
-
-            <!-- EMPTY STATE -->
-
-            <div
-                style="
-                    grid-column:1 / -1;
-                    text-align:center;
-                    padding:60px 20px;
-                    color:var(--text-muted);
-                "
-            >
-
-                <i
-                    class="fa-solid fa-folder-open"
-                    style="
-                        font-size:42px;
-                        margin-bottom:15px;
-                    "
-                ></i>
-
-
-                <h3>
-                    No Projects Added
-                </h3>
-
-
-                <p>
-                    Add your projects from the Admin Panel.
-                </p>
-
-
-                <br>
-
-
-                <a
-                    href="{{ url_for('admin') }}"
-                    class="btn primary-btn"
-                >
-
-                    <i class="fa-solid fa-gear"></i>
-
-                    Open Admin Panel
-
-                </a>
-
-            </div>
-
-
-        {% endif %}
-
-
-    </div>
-
-</section>
-
-
-
-<!-- =====================================================
-     CONTACT
-===================================================== -->
-
-<section
-    id="contact"
-    class="section"
->
-
-    <h2 class="section-title">
-        Get In Touch
-    </h2>
-
-
-    <div
-        style="
-            text-align:center;
-            margin-bottom:30px;
-            color:var(--text-muted);
-        "
-    >
-
-        <p>
-
-            <i
-                class="fa-solid fa-envelope"
-                style="color:var(--primary);"
-            ></i>
-
-            muthukumarkaliraja2006@gmail.com
-
-        </p>
-
-
-        <p>
-
-            <i
-                class="fa-solid fa-phone"
-                style="color:var(--primary);"
-            ></i>
-
-            +91 8489048642
-
-        </p>
-
-    </div>
-
-
-
-    <form
-        id="contactForm"
-        class="contact-form"
-    >
-
-
-        <div class="input-group">
-
-            <input
-                type="text"
-                id="name"
-                placeholder="Your Name *"
-                required
-            >
-
-
-            <input
-                type="email"
-                id="email"
-                placeholder="Your Email *"
-                required
-            >
-
-        </div>
-
-
-        <input
-            type="text"
-            id="subject"
-            placeholder="Subject"
-        >
-
-
-        <textarea
-            id="message"
-            rows="5"
-            placeholder="Your Message *"
-            required
-        ></textarea>
-
-
-        <button
-            type="submit"
-            class="btn primary-btn btn-block"
-        >
-            Send Message
-        </button>
-
-
-        <div
-            id="formResponse"
-            class="form-response"
-        ></div>
-
-
-    </form>
-
-</section>
-
-
-
-<!-- =====================================================
-     FOOTER
-===================================================== -->
-
-<footer>
-
-    <p>
-
-        &copy; 2026 K. Muthukumar.
-
-        Built with Flask, SQLite &amp; Modern Data Stack.
-
-    </p>
-
-</footer>
-
-
-
-<!-- =====================================================
-     JAVASCRIPT
-===================================================== -->
-
-<script
-    src="{{ url_for(
-        'static',
-        filename='js/main.js'
-    ) }}"
-></script>
-
-
+  </div>
+  <div class="cue">scroll · the data moves with you</div>
+</header>
+
+<div class="marquee" aria-hidden="true"><div class="mq">
+  {% set tools = ['Excel','SQL','MySQL','Power BI','DAX','Python','Pandas','NumPy','Tableau','Matplotlib','Seaborn','EDA'] %}
+  {% for r in range(2) %}{% for t in tools %}<span>{{ t }}</span>{% endfor %}{% endfor %}
+</div></div>
+
+<main>
+<section style="padding-top:60px"><div class="wrap"><div class="stats rv">
+  <div class="stat"><strong data-n="7.5" data-d="1">0</strong><span>CGPA, B.Sc Computer Science</span></div>
+  <div class="stat"><strong data-n="0">0</strong><span>Arrears. Cleared every paper.</span></div>
+  <div class="stat"><strong data-n="4">0</strong><span>Core toolkits: Excel, SQL, Power BI, Python</span></div>
+  <div class="stat"><strong data-n="2026">0</strong><span>AI Data Analytics internship</span></div>
+</div></div></section>
+
+<section id="about"><div class="wrap">
+  <div class="head rv"><h2>About</h2><p>Curious by nature, analytical by approach.</p></div>
+  <p class="about rv">I enjoy turning raw, messy datasets into clear trends and interactive dashboards. I’m sharpening SQL, Python and Power BI every week, and I want a team where I can contribute fast and keep growing.</p>
+</div></section>
+
+<section id="skills"><div class="wrap">
+  <div class="head rv"><h2>Toolkit</h2><p>What I use to explore, analyze and explain data.</p></div>
+  <div class="grid rv">
+    <div class="tilt"><h3>Data and spreadsheets</h3><p>Organizing and analyzing data</p><div class="chips"><span class="main">Advanced Excel</span><span>Pivot Tables</span><span>Power Query</span><span>Data Cleaning</span></div></div>
+    <div class="tilt"><h3>Database and querying</h3><p>Retrieving meaningful information</p><div class="chips"><span class="main">SQL</span><span>MySQL</span><span>Joins</span><span>Subqueries</span><span>CTEs</span><span>Window Functions</span></div></div>
+    <div class="tilt"><h3>Business intelligence</h3><p>Visual reporting and insights</p><div class="chips"><span class="main">Power BI</span><span>DAX</span><span>Data Modeling</span><span>Dashboards</span><span>Tableau</span></div></div>
+    <div class="tilt"><h3>Python and analytics</h3><p>Exploration and data processing</p><div class="chips"><span class="main">Python</span><span>Pandas</span><span>NumPy</span><span>Matplotlib</span><span>Seaborn</span><span>EDA</span></div></div>
+  </div>
+  {% if skills %}
+  <h3 class="sub rv">Additional skills</h3>
+  <div class="bars rv">
+    {% for skill in skills %}{% set lvl = skill.level|string|replace('%','') %}
+    <div class="bar-row"><div><span>{{ skill.name }}</span><strong>{{ lvl }}%</strong></div><div class="track"><span style="--w:{{ lvl }}%"></span></div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div></section>
+
+<section id="projects"><div class="wrap">
+  <div class="head rv"><h2>Projects</h2><p>Practical work that shows how I solve problems.</p></div>
+  <div class="grid rv">
+    {% for project in projects %}
+    <article class="tilt">
+      <p class="cat">{{ project.category }}</p>
+      <h3>{{ project.title }}</h3>
+      <p>{{ project.desc }}</p>
+      <div class="chips">{% for t in project.tech %}<span>{{ t }}</span>{% endfor %}</div>
+      <div class="cta" style="margin-top:18px">
+        <a class="btn" target="_blank" rel="noopener" href="{{ project.github or 'https://github.com/Muthukumar072006' }}">View on GitHub</a>
+        {% if project.demo %}<a class="btn p" target="_blank" rel="noopener" href="{{ project.demo }}">Live demo</a>{% endif %}
+      </div>
+    </article>
+    {% else %}
+    <div class="empty" style="grid-column:1/-1"><h3>Projects are on the way</h3><p>Projects added from the admin panel appear here.</p></div>
+    {% endfor %}
+  </div>
+  <div class="cta rv" style="margin-top:28px">
+    <a class="btn" target="_blank" rel="noopener" href="https://github.com/Muthukumar072006">All repositories on GitHub</a>
+  </div>
+</div></section>
+
+<section id="education"><div class="wrap">
+  <div class="head rv"><h2>Education</h2><p>The foundation behind my analytics work.</p></div>
+  <div class="tl">
+    <div class="rv"><time>2023 – 2026</time><div><h3>B.Sc Computer Science</h3><h4>Merit Arts and Science College · Manonmaniam Sundaranar University, Tirunelveli</h4><p class="fact">7.5 CGPA · No arrears</p></div></div>
+    <div class="rv"><time>2026</time><div><h3>AI Data Analytics course and internship</h3><h4>Vetri IT Systems Private Limited</h4><p>Hands-on training in analytics tools, data preparation and visualization.</p></div></div>
+    <div class="rv"><time>Higher secondary</time><div><h3>12th Standard</h3><p>Completed with 446 marks.</p></div></div>
+  </div>
+</div></section>
+
+<section class="final" id="contact"><div class="wrap">
+  <h2 class="rv">Let’s <span class="grad">talk.</span></h2>
+  <p class="rv">I’m ready to start as an entry-level Data Analyst. Send a message and I’ll reply quickly.</p>
+  <form id="contactForm" class="cform rv">
+    <div class="two"><label>Your name<input id="name" required placeholder="Enter your name"></label>
+    <label>Email<input id="email" type="email" required placeholder="you@company.com"></label></div>
+    <label>Subject<input id="subject" placeholder="Interview invitation, role details..."></label>
+    <label>Message<textarea id="message" rows="5" required placeholder="Write your message"></textarea></label>
+    <button class="btn p" type="submit">Send message</button>
+    <div id="formResponse" class="resp" aria-live="polite"></div>
+  </form>
+  <div class="contacts rv">
+    <a href="mailto:muthukumarkaliraja2006@gmail.com">muthukumarkaliraja2006@gmail.com</a>
+    <a href="tel:+918489048642">+91 84890 48642</a>
+    <a href="https://github.com/Muthukumar072006" target="_blank" rel="noopener">GitHub</a>
+    <a href="{{ url_for('resume') }}" target="_blank" rel="noopener">Resume</a>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 K. Muthukumar</span><span>Chennai, Tamil Nadu, India</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
-
 </html>

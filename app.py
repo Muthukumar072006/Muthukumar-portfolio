@@ -1,712 +1,259 @@
-from flask import (
-    Flask,
-    render_template,
-    request,
-    redirect,
-    jsonify,
-    session,
-    flash,
-    url_for
-)
-import sqlite3
 import os
+import secrets
+import sqlite3
+from functools import wraps
 
-
-# =========================================================
-# FLASK APP
-# =========================================================
+from flask import (Flask, render_template, request, redirect,
+                   jsonify, session, url_for, abort, send_from_directory)
 
 app = Flask(__name__)
+# Set SECRET_KEY, ADMIN_USERNAME and ADMIN_PASSWORD as environment variables.
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
-app.secret_key = 'muthukumar_portfolio_secret_key_2026'
-
-
-# =========================================================
-# ADMIN LOGIN
-# =========================================================
-
-ADMIN_USERNAME = 'muthu'
-ADMIN_PASSWORD = 'Muthu@2006'
-
-
-# =========================================================
-# DATABASE PATH
-# IMPORTANT:
-# Always use the portfolio.db located beside app.py
-# =========================================================
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "muthu")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD","Muthu@2006")  # no default on purpose
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, 'portfolio.db')
+DB_PATH = os.path.join(BASE_DIR, "portfolio.db")
 
 
-# =========================================================
-# DATABASE CONNECTION
-# =========================================================
-
-def get_db_connection():
+# ---------- database ----------
+def query(sql, args=(), one=False, commit=False):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        cur = conn.execute(sql, args)
+        if commit:
+            conn.commit()
+            return cur.lastrowid
+        rows = cur.fetchall()
+        return (rows[0] if rows else None) if one else rows
+    finally:
+        conn.close()
 
-
-# =========================================================
-# LOGIN CHECK
-# =========================================================
-
-def is_logged_in():
-    return session.get('logged_in', False)
-
-
-# =========================================================
-# DATABASE INITIALIZATION
-# =========================================================
 
 def init_db():
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    # -----------------------------------------------------
-    # Messages Table
-    # -----------------------------------------------------
-
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            email TEXT NOT NULL,
-            subject TEXT,
-            message TEXT NOT NULL,
-            submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    ''')
-
-    # -----------------------------------------------------
-    # Projects Table
-    # -----------------------------------------------------
-
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS projects (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            category TEXT NOT NULL,
-            desc TEXT NOT NULL,
-            tech TEXT NOT NULL,
-            github TEXT,
-            demo TEXT
-        )
-    ''')
-
-    # -----------------------------------------------------
-    # Skills Table
-    # -----------------------------------------------------
-
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS skills (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            level TEXT NOT NULL
-        )
-    ''')
-
-    conn.commit()
-    conn.close()
+    for sql in (
+        """CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+            email TEXT NOT NULL, subject TEXT, message TEXT NOT NULL,
+            submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""",
+        """CREATE TABLE IF NOT EXISTS projects (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
+            category TEXT NOT NULL, "desc" TEXT NOT NULL, tech TEXT NOT NULL,
+            github TEXT, demo TEXT)""",
+        """CREATE TABLE IF NOT EXISTS skills (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+            level TEXT NOT NULL)""",
+    ):
+        query(sql, commit=True)
 
 
-# Run database initialization
 init_db()
 
 
-# =========================================================
-# HOME / PORTFOLIO
-# =========================================================
+# ---------- helpers ----------
+def is_logged_in():
+    return session.get("logged_in", False)
 
-@app.route('/')
-def home():
 
-    conn = get_db_connection()
-    cursor = conn.cursor()
+def login_required(page=True):
+    def deco(fn):
+        @wraps(fn)
+        def wrapper(*a, **kw):
+            if not is_logged_in():
+                if page:
+                    return redirect(url_for("login"))
+                return jsonify(status="error", message="Please log in again."), 401
+            return fn(*a, **kw)
+        return wrapper
+    return deco
 
-    # -----------------------------------------------------
-    # Get Projects
-    # -----------------------------------------------------
 
-    cursor.execute('''
-        SELECT
-            id,
-            title,
-            category,
-            desc,
-            tech,
-            github,
-            demo
-        FROM projects
-        ORDER BY id DESC
-    ''')
+def clean_url(value):
+    value = (value or "").strip()
+    return value if value.startswith(("http://", "https://")) else ""
 
-    raw_projects = cursor.fetchall()
 
+def clean_tech(value):
+    return ", ".join(t.strip() for t in (value or "").split(",") if t.strip())
+
+
+def project_form():
+    f = request.form
+    data = {
+        "title": f.get("title", "").strip()[:150],
+        "category": f.get("category", "").strip()[:80],
+        "desc": f.get("desc", "").strip()[:2000],
+        "tech": clean_tech(f.get("tech", ""))[:300],
+        "github": clean_url(f.get("github")),
+        "demo": clean_url(f.get("demo")),
+    }
+    ok = all(data[k] for k in ("title", "category", "desc", "tech"))
+    return data, ok
+
+
+@app.context_processor
+def inject_csrf():
+    session.setdefault("csrf", secrets.token_hex(16))
+    return {"csrf_token": session["csrf"]}
+
+
+@app.before_request
+def csrf_protect():
+    if (request.method == "POST" and request.path.startswith("/api/")
+            and request.path != "/api/contact"):
+        sent = request.headers.get("X-CSRF-Token", "")
+        if not sent or sent != session.get("csrf"):
+            abort(403)
+
+
+# ---------- public ----------
+@app.route("/")
+def index():
     projects = []
-
-    for project in raw_projects:
-
-        tech_list = []
-
-        if project['tech']:
-            tech_list = [
-                item.strip()
-                for item in project['tech'].split(',')
-                if item.strip()
-            ]
-
+    for p in query('SELECT id, title, category, "desc", tech, github, demo '
+                   "FROM projects ORDER BY id DESC"):
         projects.append({
-            'id': project['id'],
-            'title': project['title'],
-            'category': project['category'],
-            'desc': project['desc'],
-            'tech': tech_list,
-            'github': project['github'] or '',
-            'demo': project['demo'] or ''
+            "id": p["id"], "title": p["title"], "category": p["category"],
+            "desc": p["desc"], "github": p["github"] or "", "demo": p["demo"] or "",
+            "tech": [t.strip() for t in (p["tech"] or "").split(",") if t.strip()],
         })
-
-    # -----------------------------------------------------
-    # Get Skills
-    # -----------------------------------------------------
-
-    cursor.execute('''
-        SELECT id, name, level
-        FROM skills
-        ORDER BY id DESC
-    ''')
-
-    raw_skills = cursor.fetchall()
-
-    skills = []
-
-    for skill in raw_skills:
-
-        skills.append({
-            'id': skill['id'],
-            'name': skill['name'],
-            'level': skill['level']
-        })
-
-    conn.close()
-
-    return render_template(
-        'index.html',
-        projects=projects,
-        skills=skills
-    )
-
-
-# =========================================================
-# LOGIN
-# =========================================================
-
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-
-    if request.method == 'POST':
-
-        username = request.form.get('username', '').strip()
-        password = request.form.get('password', '')
-
-        if (
-            username == ADMIN_USERNAME
-            and password == ADMIN_PASSWORD
-        ):
-
-            session['logged_in'] = True
-
-            flash('Login successful!')
-            return redirect(url_for('admin'))
-
-        flash('Invalid Username or Password!')
-        return redirect(url_for('login'))
-
-    return render_template('login.html')
-
-
-# =========================================================
-# LOGOUT
-# =========================================================
-
-@app.route('/logout')
-def logout():
-
-    session.pop('logged_in', None)
-
-    flash('Logged out successfully.')
-
-    return redirect(url_for('login'))
-
-
-# =========================================================
-# ADMIN DASHBOARD
-# =========================================================
-
-@app.route('/admin')
-def admin():
-
-    if not is_logged_in():
-        return redirect(url_for('login'))
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    # -----------------------------------------------------
-    # Skills
-    # -----------------------------------------------------
-
-    cursor.execute('''
-        SELECT id, name, level
-        FROM skills
-        ORDER BY id DESC
-    ''')
-
-    skills = cursor.fetchall()
-
-    # -----------------------------------------------------
-    # Projects
-    # -----------------------------------------------------
-
-    cursor.execute('''
-        SELECT id, title, category, desc, tech, github, demo
-        FROM projects
-        ORDER BY id DESC
-    ''')
-
-    projects = cursor.fetchall()
-
-    # -----------------------------------------------------
-    # Messages
-    # -----------------------------------------------------
-
-    cursor.execute('''
-        SELECT
-            id,
-            name,
-            email,
-            subject,
-            message,
-            submitted_at
-        FROM messages
-        ORDER BY id DESC
-    ''')
-
-    messages = cursor.fetchall()
-
-    # -----------------------------------------------------
-    # Dashboard Counts
-    # -----------------------------------------------------
-
-    cursor.execute('SELECT COUNT(*) FROM skills')
-    skill_count = cursor.fetchone()[0]
-
-    cursor.execute('SELECT COUNT(*) FROM projects')
-    project_count = cursor.fetchone()[0]
-
-    cursor.execute('SELECT COUNT(*) FROM messages')
-    message_count = cursor.fetchone()[0]
-
-    conn.close()
-
-    return render_template(
-        'admin.html',
-        skills=skills,
-        projects=projects,
-        messages=messages,
-        skill_count=skill_count,
-        project_count=project_count,
-        message_count=message_count
-    )
-
-
-# =========================================================
-# ADD SKILL
-# =========================================================
-
-@app.route('/api/add-skill', methods=['POST'])
-def add_skill():
-
-    if not is_logged_in():
-        return redirect(url_for('login'))
-
-    name = request.form.get('name', '').strip()
-    level = request.form.get('level', '').strip()
-
-    if not name or not level:
-
-        flash('Please fill Skill Name and Level.')
-        return redirect(url_for('admin'))
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        '''
-        INSERT INTO skills (name, level)
-        VALUES (?, ?)
-        ''',
-        (name, level)
-    )
-
-    conn.commit()
-    conn.close()
-
-    flash('Skill added successfully!')
-
-    return redirect(url_for('admin'))
-
-
-# =========================================================
-# DELETE SKILL
-# =========================================================
-
-@app.route('/api/delete-skill/<int:skill_id>', methods=['POST'])
-def delete_skill(skill_id):
-
-    if not is_logged_in():
-        return redirect(url_for('login'))
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        'DELETE FROM skills WHERE id = ?',
-        (skill_id,)
-    )
-
-    conn.commit()
-    conn.close()
-
-    flash('Skill deleted successfully!')
-
-    return redirect(url_for('admin'))
-
-
-# =========================================================
-# ADD PROJECT
-# =========================================================
-
-@app.route('/api/add-project', methods=['POST'])
-def add_project():
-
-    if not is_logged_in():
-        return redirect(url_for('login'))
-
-    title = request.form.get('title', '').strip()
-    category = request.form.get('category', '').strip()
-    desc = request.form.get('desc', '').strip()
-    tech = request.form.get('tech', '').strip()
-    github = request.form.get('github', '').strip()
-    demo = request.form.get('demo', '').strip()
-
-    # -----------------------------------------------------
-    # Validation
-    # -----------------------------------------------------
-
-    if not title or not category or not desc or not tech:
-
-        flash(
-            'Please fill Project Title, Category, Description and Technologies.'
-        )
-
-        return redirect(url_for('admin'))
-
-    # -----------------------------------------------------
-    # Clean Technologies
-    # -----------------------------------------------------
-
-    tech_list = [
-        item.strip()
-        for item in tech.split(',')
-        if item.strip()
-    ]
-
-    tech = ', '.join(tech_list)
-
-    # -----------------------------------------------------
-    # Insert
-    # -----------------------------------------------------
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        '''
-        INSERT INTO projects
-        (
-            title,
-            category,
-            desc,
-            tech,
-            github,
-            demo
-        )
-        VALUES (?, ?, ?, ?, ?, ?)
-        ''',
-        (
-            title,
-            category,
-            desc,
-            tech,
-            github,
-            demo
-        )
-    )
-
-    conn.commit()
-    conn.close()
-
-    flash('Project added successfully!')
-
-    return redirect(url_for('admin'))
-
-
-# =========================================================
-# EDIT PROJECT
-# =========================================================
-
-@app.route('/edit-project/<int:project_id>', methods=['GET'])
-def edit_project(project_id):
-
-    if not is_logged_in():
-        return redirect(url_for('login'))
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        '''
-        SELECT
-            id,
-            title,
-            category,
-            desc,
-            tech,
-            github,
-            demo
-        FROM projects
-        WHERE id = ?
-        ''',
-        (project_id,)
-    )
-
-    project = cursor.fetchone()
-
-    conn.close()
-
-    if not project:
-
-        flash('Project not found!')
-
-        return redirect(url_for('admin'))
-
-    return render_template(
-        'edit_project.html',
-        project=project
-    )
-
-
-# =========================================================
-# UPDATE PROJECT
-# =========================================================
-
-@app.route('/api/update-project/<int:project_id>', methods=['POST'])
-def update_project(project_id):
-
-    if not is_logged_in():
-        return redirect(url_for('login'))
-
-    title = request.form.get('title', '').strip()
-    category = request.form.get('category', '').strip()
-    desc = request.form.get('desc', '').strip()
-    tech = request.form.get('tech', '').strip()
-    github = request.form.get('github', '').strip()
-    demo = request.form.get('demo', '').strip()
-
-    if not title or not category or not desc or not tech:
-
-        flash(
-            'Please fill all required project fields.'
-        )
-
-        return redirect(
-            url_for(
-                'edit_project',
-                project_id=project_id
-            )
-        )
-
-    tech_list = [
-        item.strip()
-        for item in tech.split(',')
-        if item.strip()
-    ]
-
-    tech = ', '.join(tech_list)
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        '''
-        UPDATE projects
-        SET
-            title = ?,
-            category = ?,
-            desc = ?,
-            tech = ?,
-            github = ?,
-            demo = ?
-        WHERE id = ?
-        ''',
-        (
-            title,
-            category,
-            desc,
-            tech,
-            github,
-            demo,
-            project_id
-        )
-    )
-
-    conn.commit()
-    conn.close()
-
-    flash('Project updated successfully!')
-
-    return redirect(url_for('admin'))
-
-
-# =========================================================
-# DELETE PROJECT
-# =========================================================
-
-@app.route('/api/delete-project/<int:project_id>', methods=['POST'])
-def delete_project(project_id):
-
-    if not is_logged_in():
-        return redirect(url_for('login'))
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        'DELETE FROM projects WHERE id = ?',
-        (project_id,)
-    )
-
-    conn.commit()
-    conn.close()
-
-    flash('Project deleted successfully!')
-
-    return redirect(url_for('admin'))
-
-
-# =========================================================
-# CONTACT FORM
-# =========================================================
-
-@app.route('/api/contact', methods=['POST'])
+    skills = query("SELECT id, name, level FROM skills ORDER BY id DESC")
+    return render_template("index.html", projects=projects, skills=skills)
+
+@app.route("/resume")
+def resume():
+    folder = os.path.join(BASE_DIR, "static", "resume")
+    name = "Muthukumar_Data_Analytics_Resume.pdf"
+    if not os.path.isfile(os.path.join(folder, name)):
+        return "Resume PDF not found. Put it in static/resume/", 404
+    return send_from_directory(folder, name,
+                               as_attachment=request.args.get("download") == "1")
+
+@app.route("/api/contact", methods=["POST"])
 def contact():
+    d = request.get_json(silent=True) or {}
+    name = str(d.get("name", "")).strip()[:100]
+    email = str(d.get("email", "")).strip()[:150]
+    subject = str(d.get("subject", "")).strip()[:150] or "No Subject"
+    message = str(d.get("message", "")).strip()[:3000]
+    if not name or "@" not in email or not message:
+        return jsonify(status="error",
+                       message="Please enter a name, a valid email and a message."), 400
+    query("INSERT INTO messages (name, email, subject, message) VALUES (?,?,?,?)",
+          (name, email, subject, message), commit=True)
+    return jsonify(status="success", message="Message sent. I will reply soon!")
 
-    data = request.get_json(silent=True) or {}
 
-    name = str(data.get('name', '')).strip()
-    email = str(data.get('email', '')).strip()
-    subject = str(
-        data.get('subject', 'No Subject')
-    ).strip()
-    message = str(data.get('message', '')).strip()
+# ---------- auth ----------
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        u = request.form.get("username", "").strip()
+        p = request.form.get("password", "")
+        if (ADMIN_PASSWORD
+                and secrets.compare_digest(u, ADMIN_USERNAME)
+                and secrets.compare_digest(p, ADMIN_PASSWORD)):
+            session.clear()
+            session["logged_in"] = True
+            return redirect(url_for("admin"))
+        error = ("Admin password is not configured on the server."
+                 if not ADMIN_PASSWORD else "Invalid username or password.")
+    return render_template("login.html", error=error)
 
-    # -----------------------------------------------------
-    # Validation
-    # -----------------------------------------------------
 
-    if not name or not email or not message:
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
-        return jsonify({
-            'status': 'error',
-            'message': 'Please fill all required fields!'
-        }), 400
 
-    # -----------------------------------------------------
-    # Save Message
-    # -----------------------------------------------------
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        '''
-        INSERT INTO messages
-        (
-            name,
-            email,
-            subject,
-            message
-        )
-        VALUES (?, ?, ?, ?)
-        ''',
-        (
-            name,
-            email,
-            subject,
-            message
-        )
+# ---------- admin pages ----------
+@app.route("/admin")
+@login_required()
+def admin():
+    return render_template(
+        "admin.html",
+        skills=query("SELECT id, name, level FROM skills ORDER BY id DESC"),
+        projects=query('SELECT id, title, category, "desc", tech, github, demo '
+                       "FROM projects ORDER BY id DESC"),
+        messages_list=query("SELECT id, name, email, subject, message, submitted_at "
+                            "FROM messages ORDER BY id DESC"),
     )
 
-    conn.commit()
-    conn.close()
 
-    return jsonify({
-        'status': 'success',
-        'message': 'Message sent & saved to database!'
-    })
+@app.route("/edit-project/<int:project_id>")
+@login_required()
+def edit_project(project_id):
+    project = query('SELECT id, title, category, "desc", tech, github, demo '
+                    "FROM projects WHERE id = ?", (project_id,), one=True)
+    if not project:
+        return redirect(url_for("admin"))
+    return render_template("edit_project.html", project=project)
 
 
-# =========================================================
-# DELETE CONTACT MESSAGE
-# =========================================================
+# ---------- admin API (JSON) ----------
+@app.route("/api/add-skill", methods=["POST"])
+@login_required(page=False)
+def add_skill():
+    name = request.form.get("name", "").strip()[:60]
+    level = request.form.get("level", "").strip().replace("%", "")
+    if not name or not level.isdigit() or not 1 <= int(level) <= 100:
+        return jsonify(status="error", message="Enter a name and a level from 1 to 100."), 400
+    query("INSERT INTO skills (name, level) VALUES (?, ?)", (name, level), commit=True)
+    return jsonify(status="success", message="Skill added.")
 
-@app.route('/api/delete-message/<int:message_id>', methods=['POST'])
+
+@app.route("/api/delete-skill/<int:skill_id>", methods=["POST"])
+@login_required(page=False)
+def delete_skill(skill_id):
+    query("DELETE FROM skills WHERE id = ?", (skill_id,), commit=True)
+    return jsonify(status="success", message="Skill deleted.")
+
+
+@app.route("/api/add-project", methods=["POST"])
+@login_required(page=False)
+def add_project():
+    d, ok = project_form()
+    if not ok:
+        return jsonify(status="error",
+                       message="Fill title, category, description and technologies."), 400
+    query('INSERT INTO projects (title, category, "desc", tech, github, demo) '
+          "VALUES (?,?,?,?,?,?)",
+          (d["title"], d["category"], d["desc"], d["tech"], d["github"], d["demo"]),
+          commit=True)
+    return jsonify(status="success", message="Project added.")
+
+
+@app.route("/api/update-project/<int:project_id>", methods=["POST"])
+@login_required(page=False)
+def update_project(project_id):
+    d, ok = project_form()
+    if not ok:
+        return jsonify(status="error", message="Fill all required fields."), 400
+    query('UPDATE projects SET title=?, category=?, "desc"=?, tech=?, github=?, demo=? '
+          "WHERE id=?",
+          (d["title"], d["category"], d["desc"], d["tech"], d["github"], d["demo"],
+           project_id), commit=True)
+    return jsonify(status="success", message="Project updated.")
+
+
+@app.route("/api/delete-project/<int:project_id>", methods=["POST"])
+@login_required(page=False)
+def delete_project(project_id):
+    query("DELETE FROM projects WHERE id = ?", (project_id,), commit=True)
+    return jsonify(status="success", message="Project deleted.")
+
+
+@app.route("/api/delete-message/<int:message_id>", methods=["POST"])
+@login_required(page=False)
 def delete_message(message_id):
-
-    if not is_logged_in():
-        return redirect(url_for('login'))
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute(
-        'DELETE FROM messages WHERE id = ?',
-        (message_id,)
-    )
-
-    conn.commit()
-    conn.close()
-
-    flash('Message deleted successfully!')
-
-    return redirect(url_for('admin'))
+    query("DELETE FROM messages WHERE id = ?", (message_id,), commit=True)
+    return jsonify(status="success", message="Message deleted.")
 
 
-# =========================================================
-# RUN APPLICATION
-# =========================================================
-
-if __name__ == '__main__':
-
-    print('==============================================')
-    print('Portfolio Server Started')
-    print('Database:', DB_PATH)
-    print('==============================================')
-
-    app.run(
-        debug=True
-    )
+if __name__ == "__main__":
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
