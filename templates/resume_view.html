@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resume | K. Muthukumar</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+  body{overflow:auto}
+  .bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:#0b1126;border-bottom:1px solid var(--line)}
+  .bar .btn{padding:9px 18px;font-size:15px}
+  #pages{width:min(860px,100% - 24px);margin:20px auto 60px;display:grid;gap:16px}
+  #pages canvas{width:100%;height:auto;display:block;border-radius:10px;background:#fff;box-shadow:0 20px 50px -25px #000}
+  #msg{width:min(860px,100% - 24px);margin:30px auto;padding:20px;border:1px solid var(--line);border-radius:14px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <a class="btn" href="{{ url_for('index') }}">← Back</a>
+  <a class="btn p" href="{{ url_for('resume', download=1) }}">Download PDF</a>
+</div>
+<div id="msg">Loading resume...</div>
+<div id="pages"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  var box = document.getElementById("pages"), msg = document.getElementById("msg");
+  function fail() {
+    msg.hidden = false;
+    msg.innerHTML = 'Could not display the resume here. <a href="{{ url_for("resume", download=1) }}">Download the PDF</a> instead.';
+  }
+  if (!window.pdfjsLib) return fail();
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  pdfjsLib.getDocument("{{ url_for('resume') }}").promise.then(function (pdf) {
+    msg.hidden = true;
+    var chain = Promise.resolve();
+    for (var n = 1; n <= pdf.numPages; n++) {
+      (function (num) {
+        chain = chain.then(function () { return pdf.getPage(num); }).then(function (page) {
+          var base = page.getViewport({ scale: 1 });
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var vp = page.getViewport({ scale: (box.clientWidth / base.width) * dpr });
+          var c = document.createElement("canvas");
+          c.width = vp.width; c.height = vp.height;
+          box.appendChild(c);
+          return page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+        });
+      })(n);
+    }
+    return chain;
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>

@@ -97,10 +97,11 @@
   /* ---------- 3D data-bar scene ---------- */
   var canvas = $("#gl");
   if (canvas && window.THREE) {
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    var lite = matchMedia("(max-width: 820px), (pointer: coarse)").matches;
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !lite, alpha: true });
+    renderer.setPixelRatio(lite ? 1 : Math.min(devicePixelRatio, 2));
     var scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-    var N = innerWidth < 700 ? 11 : 17, GAP = 1.25;
+    var N = lite ? 9 : 17, GAP = lite ? 1.5 : 1.25;
     var mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.85, 1, 0.85),
       new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.25 }), N * N);
     scene.add(mesh, new THREE.AmbientLight(0xffffff, 0.5));
@@ -133,7 +134,10 @@
     function size() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
     addEventListener("resize", size); size();
 
+    var last = 0;
     var frame = function (t) {
+      if (document.hidden || (lite && t - last < 33)) { if (!reduce) requestAnimationFrame(frame); return; }
+      last = t;
       t *= 0.001; sp += (spT - sp) * 0.06;
       var k = 0, gx = (mx + 0.5) * N, gz = (my + 0.5) * N;
       for (var x = 0; x < N; x++) for (var z = 0; z < N; z++) {
@@ -360,4 +364,15 @@
     });
   }
   apply(saved);
+})();
+
+(function () {
+  var tabs = document.querySelectorAll(".gal-tabs button"), imgs = document.querySelectorAll(".gal-img");
+  tabs.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = +b.dataset.g;
+      tabs.forEach(function (t, k) { t.classList.toggle("on", k === i); });
+      imgs.forEach(function (m, k) { m.classList.toggle("on", k === i); });
+    });
+  });
 })();

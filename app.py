@@ -131,6 +131,9 @@ def resume():
         return "Resume PDF not found. Put it in static/resume/", 404
     return send_from_directory(folder, name,
                                as_attachment=request.args.get("download") == "1")
+@app.route("/resume/view")
+def resume_view():
+    return render_template("resume_view.html")
 
 @app.route("/api/contact", methods=["POST"])
 def contact():
